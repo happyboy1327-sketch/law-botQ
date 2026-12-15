@@ -82,18 +82,34 @@ function buildWrongNoteDocId(quiz) {
 }
 
 async function fetchWithBackoff(url, options = {}, maxRetries = 3) {
-  let delay = 1000;
+  const retryableStatuses = [408, 429, 500, 502, 503, 504];
+
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       const response = await fetch(url, options);
-      if (!response.ok) {
-        throw new Error(`HTTP 오류 (${response.status}): ${response.statusText}`);
+
+      if (response.ok) return response;
+
+      if (!retryableStatuses.includes(response.status)) {
+        throw new Error(
+          `HTTP 오류 (${response.status}): ${response.statusText}`
+        );
       }
-      return response;
+
+      if (attempt === maxRetries) {
+        throw new Error(`HTTP ${response.status}: 재시도 한도 초과`);
+      }
     } catch (err) {
       if (attempt === maxRetries) throw err;
-      await new Promise((res) => setTimeout(res, delay));
-      delay *= 2;
+
+      // 재시도 불가능한 HTTP 오류는 즉시 중단
+      if (err.message.includes('HTTP 오류 (')) throw err;
+
+      // 지수 백오프 + 무작위 지연
+      const delay = Math.min(2000 * (2 ** attempt), 10000)
+        + Math.random() * 1000;
+
+      await new Promise(resolve => setTimeout(resolve, delay));
     }
   }
 }
