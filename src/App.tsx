@@ -43,12 +43,18 @@ import {
 // ============================================================================
 // 1. Firebase 초기화 (규칙 준수: 컴포넌트 외부 초기화 및 엄격한 경로 사용)
 // ============================================================================
-const firebaseConfig =
-  typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-const app = firebaseConfig ? initializeApp(firebaseConfig) : null;
-const auth = app ? getAuth(app) : null;
-const db = app ? getFirestore(app) : null;
-const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-law-quiz-app';
+const firebaseConfig = {
+  apiKey: process.env.MYAPIfuck,
+  authDomain: "law-quiz-save.firebaseapp.com",
+  projectId: "law-quiz-save",
+  storageBucket: "law-quiz-save.firebasestorage.app",
+  messagingSenderId: "217814102623",
+  appId: "1:217814102623:web:f043d9e959047b91a861ea"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const appId = "law-botq-app";
 
 // ============================================================================
 // 2. 유틸리티 함수 (KST 날짜 계산 및 지수 백오프 fetch)
