@@ -119,7 +119,7 @@ const TARGET_LAWS_POOL = [
 async function fetchSingleLawArticle(lawOcKey, targetLawSpec, dateHash, slotIndex) {
   const { lawId: targetLawId, lawName: selectedLawName } = targetLawSpec;
 
-  const searchUrl = `https://www.law.go.kr/DRF/lawSearch.do?OC=${encodeURIComponent(
+  const searchUrl = `/api/law?action=search&OC=${encodeURIComponent(
     lawOcKey.trim()
   )}&target=law&type=JSON&display=100&query=${encodeURIComponent(selectedLawName)}`;
 
@@ -157,7 +157,7 @@ async function fetchSingleLawArticle(lawOcKey, targetLawSpec, dateHash, slotInde
       ).slice(4, 6)}-${String(targetLaw.시행일자).slice(6, 8)}`
     : '현행';
 
-  const serviceUrl = `https://www.law.go.kr/DRF/lawService.do?OC=${encodeURIComponent(
+  const serviceUrl = `/api/law?action=service&OC=${encodeURIComponent(
     lawOcKey.trim()
   )}&target=law&MST=${encodeURIComponent(mst)}&type=JSON`;
 
@@ -264,92 +264,20 @@ async function fetchRealLawArticlesFromLawGoKr(
 // 4. Gemini API 연동: 실제 조항 근거 3문제 생성 + 원문 일치 & 법령명 중복 검증
 // ============================================================================
 async function requestGeminiQuizGeneration(articlesContext, targetDateStr) {
-  const apiKey = import.meta.env.VITE_Geminifuck; // 런타임 환경 주입 또는 백엔드 환경변수(process.env.GEMINI_API_KEY)
-  const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-  const systemPrompt = `당신은 대한민국 법령 전문 출제위원이자 검증관입니다.
-반드시 제공된 [법제처 국가법령정보센터 실제 조문 원문]만을 근거로 객관식 4지선다 퀴즈 3문제를 생성하십시오.
-중요 규칙:
-1. 3문제는 반드시 제공된 서로 다른 3개의 법령에서 각각 1문제씩 출제해야 합니다.
-2. 절대 외부 추측이나 조문에 없는 내용을 지어내지 마십시오.
-3. 각 문제를 생성한 직후, 정답(answerIndex 0~3)과 해설이 제공된 조문 원문과 100% 일치하는지 검증하여 'verified: true' 및 검증 근거('verificationNote')를 함께 출력하십시오.`;
-
-  const userQuery = `기준 날짜: ${targetDateStr}
-아래 제공된 서로 다른 3개 법령의 실제 조문 원문을 각각 1문제씩(총 3문제) 객관식 4지선다 퀴즈로 출제하고 검증 결과를 JSON으로 반환하세요.
-
-${articlesContext}`;
-
-  const payload = {
-    contents: [{ parts: [{ text: userQuery }] }],
-    systemInstruction: { parts: [{ text: systemPrompt }] },
-    generationConfig: {
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: 'OBJECT',
-        properties: {
-          quizzes: {
-            type: 'ARRAY',
-            items: {
-              type: 'OBJECT',
-              properties: {
-                questionNumber: { type: 'INTEGER' },
-                lawName: { type: 'STRING' },
-                article: { type: 'STRING' },
-                question: { type: 'STRING' },
-                options: {
-                  type: 'ARRAY',
-                  items: { type: 'STRING' },
-                },
-                answerIndex: { type: 'INTEGER' },
-                explanation: { type: 'STRING' },
-                verified: { type: 'BOOLEAN' },
-                verificationNote: { type: 'STRING' },
-              },
-              required: [
-                'questionNumber',
-                'lawName',
-                'article',
-                'question',
-                'options',
-                'answerIndex',
-                'explanation',
-                'verified',
-                'verificationNote',
-              ],
-            },
-          },
-        },
-        required: ['quizzes'],
-      },
-    },
-  };
-
-  const response = await fetchWithBackoff(apiUrl, {
+  const response = await fetch('/api/generate-quiz', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ articlesContext, targetDateStr }),
   });
 
-  const result = await response.json();
-  const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!rawText) {
-    throw new Error('Gemini API로부터 유효한 퀴즈 생성 응답을 받지 못했습니다.');
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(result.error || `퀴즈 생성 서버 오류 (HTTP ${response.status})`);
   }
-
-  let parsed;
-  try {
-    parsed = JSON.parse(rawText);
-  } catch (e) {
-    throw new Error('Gemini API JSON 파싱 실패: ' + e.message);
+  if (!Array.isArray(result.quizzes) || result.quizzes.length !== 3) {
+    throw new Error('퀴즈 생성 서버가 유효한 3문제 응답을 반환하지 않았습니다.');
   }
-
-  if (!Array.isArray(parsed.quizzes) || parsed.quizzes.length !== 3) {
-    throw new Error(
-      `생성된 문제 수가 3개가 아닙니다 (수신된 문제 수: ${parsed.quizzes?.length || 0}개).`
-    );
-  }
-
-  return parsed.quizzes;
+  return result.quizzes;
 }
 
 // 법령명 중복 여부 검증 함수 (필수 조건 1, 2, 5 준수)
