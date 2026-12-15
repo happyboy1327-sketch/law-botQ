@@ -264,7 +264,7 @@ async function fetchRealLawArticlesFromLawGoKr(
 // 4. Gemini API 연동: 실제 조항 근거 3문제 생성 + 원문 일치 & 법령명 중복 검증
 // ============================================================================
 async function requestGeminiQuizGeneration(articlesContext, targetDateStr) {
-  const apiKey = import.meta.env.Geminifuck; // 런타임 환경 주입 또는 백엔드 환경변수(process.env.GEMINI_API_KEY)
+  const apiKey = import.meta.env.VITE_Geminifuck; // 런타임 환경 주입 또는 백엔드 환경변수(process.env.GEMINI_API_KEY)
   const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
   const systemPrompt = `당신은 대한민국 법령 전문 출제위원이자 검증관입니다.
