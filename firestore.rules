@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Published daily quizzes: readable by signed-in users; writes require authentication.
+    match /artifacts/{appId}/public/data/daily_law_quizzes/{dateId} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if request.auth != null;
+    }
+
+    // Each user can access only their own wrong-answer notebook.
+    match /artifacts/{appId}/users/{userId}/wrong_answers/{noteId} {
+      allow read, create, update, delete: if request.auth != null
+        && request.auth.uid == userId;
+    }
+  }
+}
