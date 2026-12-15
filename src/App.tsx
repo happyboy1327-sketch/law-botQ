@@ -44,7 +44,7 @@ import {
 // 1. Firebase 초기화 (규칙 준수: 컴포넌트 외부 초기화 및 엄격한 경로 사용)
 // ============================================================================
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_MYAPIfuck,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || import.meta.env.VITE_MYAPIfuck,
   authDomain: "law-quiz-save.firebaseapp.com",
   projectId: "law-quiz-save",
   storageBucket: "law-quiz-save.firebasestorage.app",
@@ -87,7 +87,8 @@ async function fetchWithBackoff(url, options = {}, maxRetries = 3) {
     try {
       const response = await fetch(url, options);
       if (!response.ok) {
-        throw new Error(`HTTP 오류 (${response.status}): ${response.statusText}`);
+        const detail = await response.text().catch(() => '');
+        throw new Error(`HTTP 오류 (${response.status}): ${detail || response.statusText}`);
       }
       return response;
     } catch (err) {
@@ -119,9 +120,7 @@ const TARGET_LAWS_POOL = [
 async function fetchSingleLawArticle(lawOcKey, targetLawSpec, dateHash, slotIndex) {
   const { lawId: targetLawId, lawName: selectedLawName } = targetLawSpec;
 
-  const searchUrl = `https://www.law.go.kr/DRF/lawSearch.do?OC=${encodeURIComponent(
-    lawOcKey.trim()
-  )}&target=law&type=JSON&display=100&query=${encodeURIComponent(selectedLawName)}`;
+  const searchUrl = `/api/law?operation=search&query=${encodeURIComponent(selectedLawName)}`;
 
   let searchData;
   try {
@@ -157,9 +156,7 @@ async function fetchSingleLawArticle(lawOcKey, targetLawSpec, dateHash, slotInde
       ).slice(4, 6)}-${String(targetLaw.시행일자).slice(6, 8)}`
     : '현행';
 
-  const serviceUrl = `https://www.law.go.kr/DRF/lawService.do?OC=${encodeURIComponent(
-    lawOcKey.trim()
-  )}&target=law&MST=${encodeURIComponent(mst)}&type=JSON`;
+  const serviceUrl = `/api/law?operation=service&mst=${encodeURIComponent(mst)}`;
 
   let serviceData;
   try {
@@ -211,12 +208,6 @@ async function fetchRealLawArticlesFromLawGoKr(
   targetDateStr,
   excludedLawNames = []
 ) {
-  if (!lawOcKey || !lawOcKey.trim()) {
-    throw new Error(
-      '법제처 국가법령정보센터 Open API 인증키(OC)가 입력되지 않았습니다. 실제 API 호출을 위해 OC 키를 입력하세요.'
-    );
-  }
-
   const dateHash = targetDateStr
     .split('')
     .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
@@ -264,8 +255,7 @@ async function fetchRealLawArticlesFromLawGoKr(
 // 4. Gemini API 연동: 실제 조항 근거 3문제 생성 + 원문 일치 & 법령명 중복 검증
 // ============================================================================
 async function requestGeminiQuizGeneration(articlesContext, targetDateStr) {
-  const apiKey = import.meta.env.VITE_Geminifuck; // 런타임 환경 주입 또는 백엔드 환경변수(process.env.GEMINI_API_KEY)
-  const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+  const apiUrl = '/api/gemini';
 
   const systemPrompt = `당신은 대한민국 법령 전문 출제위원이자 검증관입니다.
 반드시 제공된 [법제처 국가법령정보센터 실제 조문 원문]만을 근거로 객관식 4지선다 퀴즈 3문제를 생성하십시오.
@@ -470,7 +460,7 @@ async function generateAndVerifyQuizzesWithGemini(
 // ============================================================================
 export default function App() {
   const [user, setUser] = useState(null);
-  const [lawOcKey, setLawOcKey] = useState('');
+  const lawOcKey = ''; // 법제처 인증키는 Vercel 서버 환경변수에서만 사용
   const [selectedDate, setSelectedDate] = useState(() => getKstDateString(0));
   const [dailyRecords, setDailyRecords] = useState({});
   const [isLoadingRecords, setIsLoadingRecords] = useState(true);
@@ -1060,15 +1050,11 @@ export default function App() {
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                 <div className="md:col-span-5">
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    법제처 국가법령정보센터 Open API 인증키 (OC)
+                    법제처 API 연결 상태
                   </label>
-                  <input
-                    type="password"
-                    value={lawOcKey}
-                    onChange={(e) => setLawOcKey(e.target.value)}
-                    placeholder="open.law.go.kr 발급 OC ID 입력"
-                    className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
+                  <div className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 text-slate-600">
+                    서버 환경변수로 인증키 보호
+                  </div>
                 </div>
 
                 <div className="md:col-span-3">
