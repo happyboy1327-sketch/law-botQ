@@ -6,7 +6,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_Geminifuck;
   if (!apiKey) {
     return res.status(500).json({
       error: 'Vercel 서버 환경변수 GEMINI_API_KEY가 설정되지 않았습니다.'
