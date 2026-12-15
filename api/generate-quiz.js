@@ -1,4 +1,4 @@
-const MODEL = process.env.GEMINI_MODEL || 'gemma-4-26b-a4b-it';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
