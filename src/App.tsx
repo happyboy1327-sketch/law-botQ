@@ -496,13 +496,17 @@ export default function App() {
     }
     const initAuth = async () => {
       try {
+        if (!firebaseConfig.apiKey) {
+          throw new Error('Vercel 환경변수 VITE_FIREBASE_API_KEY가 없습니다. Firebase API 키를 등록한 뒤 재배포하세요.');
+        }
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
           await signInWithCustomToken(auth, __initial_auth_token);
         } else {
           await signInAnonymously(auth);
         }
       } catch (err) {
-        setPipelineError(`인증 초기화 실패: ${err.message}`);
+        setPipelineError(`인증 초기화 실패: ${err.code ? `${err.code} — ` : ''}${err.message}`);
+        setIsLoadingRecords(false);
       }
     };
     initAuth();
@@ -1008,13 +1012,13 @@ export default function App() {
                 </h3>
                 <ul className="space-y-1.5 text-slate-300">
                   <li>
-                    • <strong>실시간 API 연동 및 DB 저장:</strong> 본 앱에서 직접 실행 및 Firestore 영구 저장 구현 완료.
+                    • <strong>실시간 API 연동 및 DB 저장:</strong> 법제처·Gemini 요청은 Vercel 서버리스 API를 거치며, 퀴즈와 오답노트는 Firestore에 저장됩니다.
                   </li>
                   <li>
-                    • <strong>백엔드 자동 스케줄러(Cron) 제한 사항:</strong> 현재 실행 환경은 클라이언트 단일 파일 샌드박스이므로 OS/서버 Cron 데몬을 단독 백그라운드 프로세스로 상시 구동할 수 없습니다.
+                    • <strong>자동 생성 일정:</strong> 현재는 화면의 생성 버튼을 눌러 실행합니다. 매일 자동 생성 Cron은 별도 구성되어 있지 않습니다.
                   </li>
                   <li>
-                    • <strong>실운영 배포 시 전환 방법:</strong> Vercel 배포 시 <code>vercel.json</code> Cron(<code>0 0 * * *</code>)과 서버리스 API Route(<code>/api/cron/daily-quiz</code>)로 파이프라인 함수를 이관하면 <code>LAW_API_OC</code>와 <code>GEMINI_API_KEY</code>를 서버 환경변수로 완전히 은닉한 채 매일 자정 자동 실행됩니다.
+                    • <strong>서버 환경변수:</strong> Vercel에 <code>LAW_API_OC</code>와 <code>GEMINI_API_KEY</code>를 등록해야 하며, 이 키들은 브라우저에 전달되지 않습니다.
                   </li>
                 </ul>
               </div>
