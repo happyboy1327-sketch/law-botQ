@@ -106,7 +106,7 @@ async function fetchWithBackoff(url, options = {}, maxRetries = 3) {
       if (err.message.includes('HTTP 오류 (')) throw err;
 
       // 지수 백오프 + 무작위 지연
-      const delay = Math.min(2000 * (2 ** attempt), 10000)
+      const delay = Math.min(4000 + (attempt * 3000), 15000)
         + Math.random() * 1000;
 
       await new Promise(resolve => setTimeout(resolve, delay));
