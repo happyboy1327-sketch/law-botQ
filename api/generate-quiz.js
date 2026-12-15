@@ -73,8 +73,7 @@ ${articlesContext}`;
           generationConfig: {
             responseMimeType: 'application/json',
             responseSchema,
-            temperature: 0.2,
-            maxOutputTokens: 4096
+            temperature: 0.2
           }
         })
       }
