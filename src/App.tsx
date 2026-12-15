@@ -44,7 +44,7 @@ import {
 // 1. Firebase 초기화 (규칙 준수: 컴포넌트 외부 초기화 및 엄격한 경로 사용)
 // ============================================================================
 const firebaseConfig = {
-  apiKey: process.env.MYAPIfuck,
+  apiKey: import.meta.env.VITE_MYAPIfuck,
   authDomain: "law-quiz-save.firebaseapp.com",
   projectId: "law-quiz-save",
   storageBucket: "law-quiz-save.firebasestorage.app",
