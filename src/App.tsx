@@ -1257,7 +1257,7 @@ export default function App() {
                             >
                               {picked === quiz.answerIndex
                                 ? '정답입니다!'
-                                : `오답입니다 (오답노트에 자동 저장됨 · 정답: ${CIRCLED_NUMBERS[quiz.answerIndex]}`}
+                                : `오답입니다 (오답노트에 자동 저장됨 · 정답: ${CIRCLED_NUMBERS[quiz.answerIndex]})`}
                             </span>
 
                             <div className="flex items-center gap-3">
