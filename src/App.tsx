@@ -56,6 +56,8 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = "law-botq-app";
 
+const CIRCLED_NUMBERS = ['❶', '❷', '❸', '❹'];
+
 // ============================================================================
 // 2. 유틸리티 함수 (KST 날짜 계산 및 지수 백오프 fetch)
 // ============================================================================
@@ -1227,9 +1229,10 @@ export default function App() {
                               className={`p-3.5 rounded-xl border-2 text-left text-sm transition flex items-center justify-between gap-2 ${btnStyle}`}
                             >
                               <span>
-                                <strong className="mr-1.5">{optIdx + 1}.</strong>
+                                <span className="mr-1.5 text-base leading-none">{CIRCLED_NUMBERS[optIdx]}</span>
                                 {optText}
                               </span>
+
                               {isAnswered && isCorrectOpt && (
                                 <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
                               )}
@@ -1254,9 +1257,7 @@ export default function App() {
                             >
                               {picked === quiz.answerIndex
                                 ? '정답입니다!'
-                                : `오답입니다 (오답노트에 자동 저장됨 · 정답: ${
-                                    quiz.answerIndex + 1
-                                  }번)`}
+                                : `오답입니다 (오답노트에 자동 저장됨 · 정답: ${CIRCLED_NUMBERS[quiz.answerIndex]}`}
                             </span>
 
                             <div className="flex items-center gap-3">
@@ -1464,7 +1465,7 @@ export default function App() {
                         <span>
                           기존 선택 오답:{' '}
                           <strong>
-                            {(note.userSelectedAnswerIndex ?? 0) + 1}번 (
+                            {CIRCLED_NUMBERS[note.userSelectedAnswerIndex ?? 0]} (
                             {note.userSelectedAnswerText})
                           </strong>
                         </span>
@@ -1506,9 +1507,10 @@ export default function App() {
                               className={`p-3 rounded-xl border-2 text-left text-sm transition flex items-center justify-between gap-2 ${btnStyle}`}
                             >
                               <span>
-                                <strong className="mr-1.5">{optIdx + 1}.</strong>
-                                {opt}
+                              <span className="mr-1.5 text-base leading-none">{CIRCLED_NUMBERS[optIdx]}</span>
+                              {optText}
                               </span>
+
                               {hasFeedback && isCorrectOpt && (
                                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                               )}
@@ -1568,7 +1570,7 @@ export default function App() {
                             >
                               {feedback.isCorrect
                                 ? '정답입니다! [해결 완료]로 분류되었습니다.'
-                                : `오답입니다 (정답: ${(note.correctAnswerIndex ?? 0) + 1}번 · 미해결 유지)`}
+                                : `오답입니다 (정답: ${CIRCLED_NUMBERS[quiz.answerIndex]} · 미해결 유지)`}
                             </span>
                             <span className="text-xs text-slate-400">
                               재도전 시각: {feedback.triedAt}
