@@ -1508,7 +1508,7 @@ export default function App() {
                             >
                               <span>
                               <span className="mr-1.5 text-base leading-none">{CIRCLED_NUMBERS[optIdx]}</span>
-                              {optText}
+                              {opt}
                               </span>
 
                               {hasFeedback && isCorrectOpt && (
@@ -1570,7 +1570,7 @@ export default function App() {
                             >
                               {feedback.isCorrect
                                 ? '정답입니다! [해결 완료]로 분류되었습니다.'
-                                : `오답입니다 (정답: ${CIRCLED_NUMBERS[quiz.answerIndex]} · 미해결 유지)`}
+                                : `오답입니다 (정답: ${CIRCLED_NUMBERS[note.correctAnswerIndex]} · 미해결 유지)`}
                             </span>
                             <span className="text-xs text-slate-400">
                               재도전 시각: {feedback.triedAt}
